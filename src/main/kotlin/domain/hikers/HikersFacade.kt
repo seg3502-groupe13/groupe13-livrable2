@@ -11,6 +11,7 @@ class HikersFacade(
     private val invitations: InvitationCodes,
     private val events: DomainEventEmitter,
 ) {
+    @Synchronized
     fun find(id: String): Hiker? = hikers.find(id)
 
     fun checkInvitation(code: String) {
@@ -45,12 +46,14 @@ class HikersFacade(
         waiver: LiabilityWaiver,
     ): Hiker = factory.create(accountId, email, dateOfBirth, profile, waiver)
 
+    @Synchronized
     fun save(hiker: Hiker) = hikers.save(hiker)
 
     fun announceRegistration(hiker: Hiker, now: Instant) {
         events.emit(HikerRegistered(hiker.id, now))
     }
 
+    @Synchronized
     fun updateProfile(id: String, profile: PersonalProfile, now: Instant) {
         val previous = existing(id)
         val updated = previous.withProfile(profile)
@@ -60,6 +63,7 @@ class HikersFacade(
         }
     }
 
+    @Synchronized
     fun updateMembership(id: String, status: MembershipStatus, administratorId: String, now: Instant) {
         val previous = existing(id)
         val updated = previous.withMembership(status)
@@ -69,6 +73,7 @@ class HikersFacade(
         }
     }
 
+    @Synchronized
     fun approveOrganizer(id: String, certification: OrganizerCertification, administratorId: String, now: Instant) {
         val previous = existing(id)
         val updated = previous.withCertification(certification)

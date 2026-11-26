@@ -36,6 +36,9 @@ class RegistrationsFacade(
 
     fun signUp(hike: Hike, hiker: Hiker, now: Instant): RegistrationPlacement {
         if (!hike.isRegistrationOpen(now)) throw DomainRejection("Les inscriptions sont closes.")
+        if (hiker.id == hike.organizerId) {
+            throw DomainRejection("L'organisateur ne réserve pas de place pour sa propre randonnée.")
+        }
         if (hiker.membershipStatus != MembershipStatus.ACTIVE) {
             throw DomainRejection("L'adhésion doit être active.")
         }

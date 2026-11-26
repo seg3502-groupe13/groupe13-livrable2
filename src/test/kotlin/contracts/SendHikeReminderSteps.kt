@@ -1,8 +1,10 @@
 package contracts
 
+import application.dtos.queries.CancelHikeQuery
 import application.dtos.queries.SendHikeReminderQuery
 import domain.hikes.HikeStatus
 import domain.notifications.DeliveryStatus
+import domain.notifications.NotificationKind
 import domain.notifications.NotificationQueued
 import domain.notifications.NotificationSent
 import domain.notifications.Precipitation
@@ -47,26 +49,34 @@ class SendHikeReminderSteps : En {
             scenario.setupRegistrations()
         }
         When("le système invoque sendHikeReminder") { invoke() }
-        When("le service de courriel redevient disponible et l'envoi est repris deux fois") {
+        When("le service de courriel redevient disponible et le système réinvoque sendHikeReminder deux fois") {
             scenario.notificationStubs.unavailable = false
-            repeat(2) { scenario.notificationStubs.facade.retryPending(scenario.now.plusSeconds(120)) }
+            repeat(2) { invoke() }
+        }
+        When("la randonnée est annulée pendant la panne de courriel") {
+            scenario.cancel.cancelHike(CancelHikeQuery(scenario.hikeId, "Sentier fermé"))
+        }
+        When("le service de courriel redevient disponible et le système reprend les envois") {
+            scenario.notificationStubs.unavailable = false
+            scenario.notificationStubs.facade.retryPendingNotices(scenario.now)
+            invoke()
         }
         Then("seuls les participants confirmés reçoivent un courriel") { assertReminderDelivered() }
         Then("le rappel contient la date, l'heure, le sentier et son point de départ") {
-            val content = scenario.notificationStubs.messages.single().body
+            val content = scenario.notificationStubs.messages.single().content.body
             listOf("2026-10-21", "10:00", "Lac Rose", "Stationnement P4").forEach { assertContains(content, it) }
             assertEquals(listOf("Stationnement P4" to scenario.hike().startAt), scenario.forecastRequests)
         }
         Then("les rappels comprennent un avertissement météorologique") {
             assertReminderDelivered()
-            val content = scenario.notificationStubs.messages.single().body
+            val content = scenario.notificationStubs.messages.single().content.body
             assertContains(content, "Avertissement météo")
             assertContains(content, warning)
             assertEquals(listOf("Stationnement P4" to scenario.hike().startAt), scenario.forecastRequests)
         }
         Then("les rappels sont envoyés sans avertissement météorologique") {
             assertReminderDelivered()
-            assertFalse("Avertissement" in scenario.notificationStubs.messages.single().body)
+            assertFalse("Avertissement" in scenario.notificationStubs.messages.single().content.body)
         }
         Then("aucun rappel n'est envoyé") {
             assertTrue(scenario.notificationStubs.messages.isEmpty())
@@ -81,6 +91,13 @@ class SendHikeReminderSteps : En {
             assertTrue(scenario.events.filterIsInstance<NotificationSent>().isEmpty())
         }
         Then("le rappel est envoyé une seule fois") { assertReminderDelivered() }
+        Then("seuls les avis d'annulation sont envoyés") {
+            val messages = scenario.notificationStubs.messages
+            val sent = messages.filter { it.status == DeliveryStatus.SENT }
+            assertEquals(List(2) { NotificationKind.HIKE_CANCELLATION }, sent.map { it.key.kind })
+            assertEquals(sent.map { it.content.recipientEmail }, scenario.notificationStubs.delivered)
+            assertEquals(1, scenario.forecastRequests.size)
+        }
     }
 
     private fun invoke() = scenario.reminder.sendHikeReminder(SendHikeReminderQuery(scenario.hikeId))

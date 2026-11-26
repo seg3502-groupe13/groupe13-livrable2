@@ -1,23 +1,16 @@
-# groupe13-livrable1
+# groupe13-livrable2
 
-Livrable 1 du projet CAR-HMS, groupe 13.
+Livrable 2 du projet CAR-HMS, groupe 13.
 
-- [Rapport](docs/rapport-livrable1.md)
-- `src/main/kotlin/domain` : sous-domaines et README.
-- `src/main/kotlin/application/usecases` : interfaces des cas d'utilisation.
-- `src/main/kotlin/application/dtos/queries` : DTO des commandes.
-- `src/test/resources/contracts` : contrats Cucumber initiaux.
+- [Rapport du livrable 2](docs/rapport-livrable2.md)
+- [Rapport du livrable 1](docs/rapport-livrable1.md)
 
-Les cas Se connecter, Se déconnecter et Générer un rapport sont décrits dans le rapport et exclus du code selon les consignes. Les interfaces et les contrats ne contiennent pas encore d'implémentation.
+## Exécuter les contrats
 
-## Compilation
-
-Utiliser un JDK 21. Dans IntelliJ, importer `build.gradle.kts` comme projet Gradle et choisir le JDK 21 pour Gradle.
-
-Dans un terminal Windows avec `JAVA_HOME` configuré vers le JDK 21 :
+Configurer `JAVA_HOME` avec un JDK 21. À la racine du dépôt, exécuter `./gradlew test` ou, sous Windows, la commande suivante.
 
 ```powershell
-.\gradlew.bat build
+.\gradlew.bat test
 ```
 
-Cette commande compile le code et crée le JAR. Les fonctionnalités Gherkin ne sont pas exécutées : leurs définitions d'étapes ne sont pas demandées pour ce livrable. IntelliJ peut donc signaler des étapes non définies. Il n'y a pas encore d'application à lancer.
+Le rapport des tests se trouve dans `build/reports/tests/test/index.html`.

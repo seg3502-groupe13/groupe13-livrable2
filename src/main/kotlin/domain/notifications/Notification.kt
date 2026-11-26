@@ -21,11 +21,7 @@ data class Notification(
     val key: NotificationKey,
     val content: MessageContent,
     val status: DeliveryStatus = DeliveryStatus.PENDING,
-) {
-    val recipientEmail: String get() = content.recipientEmail
-    val subject: String get() = content.subject
-    val body: String get() = content.body
-}
+)
 
 fun interface NotificationFactory {
     fun create(key: NotificationKey, content: MessageContent): Notification

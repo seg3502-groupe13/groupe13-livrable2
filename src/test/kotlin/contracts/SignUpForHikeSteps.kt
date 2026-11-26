@@ -10,6 +10,7 @@ import domain.hikers.SkillLevel
 import domain.hikes.Hike
 import domain.hikes.HikeDifficulty
 import domain.hikes.HikeStatus
+import domain.identity.SessionAccount
 import domain.notifications.DeliveryStatus
 import domain.registrations.Registration
 import domain.registrations.RegistrationCreated
@@ -72,6 +73,11 @@ class SignUpForHikeSteps : En {
                 "date limite atteinte" -> scenario.setHike(deadline = scenario.now)
                 "randonnée fermée" -> scenario.setHike(status = HikeStatus.CLOSED)
                 "randonnée annulée" -> scenario.setHike(status = HikeStatus.CANCELLED)
+                "le randonneur organise cette randonnée" -> {
+                    val organizerId = scenario.hike.organizerId
+                    scenario.hikers.repository.save(testHiker(organizerId))
+                    scenario.account = SessionAccount(organizerId)
+                }
                 "inscription déjà confirmée" -> {
                     scenario.setHike(status = HikeStatus.FULL)
                     scenario.seed(REGISTRATION_ID, HIKER, RegistrationStatus.CONFIRMED)

@@ -45,5 +45,14 @@ Fonctionnalité: Envoyer un rappel un jour avant la randonnée
     Et le service de courriel indisponible
     Quand le système invoque sendHikeReminder
     Alors le rappel reste en attente et aucun courriel n'est envoyé
-    Quand le service de courriel redevient disponible et l'envoi est repris deux fois
+    Quand le service de courriel redevient disponible et le système réinvoque sendHikeReminder deux fois
     Alors le rappel est envoyé une seule fois
+
+  Scénario: Écarter un rappel en attente si la randonnée est annulée
+    Étant donné une randonnée non annulée prévue dans un jour avec des participants confirmés
+    Et le service de courriel indisponible
+    Quand le système invoque sendHikeReminder
+    Alors le rappel reste en attente et aucun courriel n'est envoyé
+    Quand la randonnée est annulée pendant la panne de courriel
+    Et le service de courriel redevient disponible et le système reprend les envois
+    Alors seuls les avis d'annulation sont envoyés

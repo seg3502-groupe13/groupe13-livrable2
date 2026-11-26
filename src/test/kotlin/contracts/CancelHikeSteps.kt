@@ -88,7 +88,7 @@ class CancelHikeSteps : En {
 
     private fun assertCancellationEmails() {
         assertEquals(listOf("confirmed@example.test", "waiting@example.test"), scenario.notificationStubs.delivered.sorted())
-        assertTrue(scenario.notificationStubs.messages.all { reason in it.body })
+        assertTrue(scenario.notificationStubs.messages.all { reason in it.content.body })
         assertEquals(2, scenario.events.filterIsInstance<NotificationQueued>().size)
         assertEquals(2, scenario.events.filterIsInstance<NotificationSent>().size)
     }

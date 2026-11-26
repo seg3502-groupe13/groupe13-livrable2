@@ -52,8 +52,10 @@ class NotificationsFacade(
     }
 
     @Synchronized
-    fun retryPending(now: Instant) {
-        repository.pending().forEach { deliver(it, now) }
+    fun retryPendingNotices(now: Instant) {
+        repository.pending()
+            .filter { it.key.kind != NotificationKind.REMINDER }
+            .forEach { deliver(it, now) }
     }
 
     @Synchronized

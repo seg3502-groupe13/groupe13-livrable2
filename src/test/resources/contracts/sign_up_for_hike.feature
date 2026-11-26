@@ -40,5 +40,6 @@ Fonctionnalité: S'inscrire à une randonnée
       | date limite atteinte                        |
       | randonnée fermée                            |
       | randonnée annulée                           |
+      | le randonneur organise cette randonnée      |
       | inscription déjà confirmée                  |
       | inscription déjà en attente                 |
