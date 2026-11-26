@@ -23,6 +23,7 @@ Fonctionnalité: Créer une randonnée
     Exemples:
       | problème                       |
       | absent des données CCN         |
+      | hors de la région de la capitale nationale |
       | randonnée interdite            |
       | fermé pendant la saison prévue |
 
@@ -42,8 +43,11 @@ Fonctionnalité: Créer une randonnée
     Exemples:
       | problème                                  |
       | échéance plus de 14 jours avant le début   |
-      | échéance atteinte ou après le début        |
-      | données obligatoires absentes ou invalides |
+      | échéance atteinte                         |
+      | échéance après le début                   |
+      | titre manquant                            |
+      | durée nulle                               |
+      | capacité nulle                            |
 
   Scénario: Refuser la création sans approbation d'organisateur
     Étant donné un randonneur authentifié sans certification approuvée

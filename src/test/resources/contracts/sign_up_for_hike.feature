@@ -34,8 +34,11 @@ Fonctionnalité: S'inscrire à une randonnée
     Exemples:
       | problème                                    |
       | aucune session authentifiée                 |
-      | adhésion expirée ou suspendue               |
+      | adhésion expirée                            |
+      | adhésion suspendue                          |
       | difficulté supérieure de deux niveaux       |
       | date limite atteinte                        |
-      | randonnée fermée ou annulée                 |
-      | inscription déjà confirmée ou en attente    |
+      | randonnée fermée                            |
+      | randonnée annulée                           |
+      | inscription déjà confirmée                  |
+      | inscription déjà en attente                 |

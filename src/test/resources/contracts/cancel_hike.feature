@@ -20,7 +20,7 @@ Fonctionnalité: Annuler une randonnée
     Et les participants concernés sont avisés par courriel
 
   Plan du scénario: Refuser une annulation interdite
-    Étant donné une demande d'annulation avec "<problème>"
+    Étant donné une demande d'annulation de randonnée avec "<problème>"
     Quand cancelHike est invoquée
     Alors la randonnée et les inscriptions restent inchangées
     Exemples:
@@ -29,3 +29,4 @@ Fonctionnalité: Annuler une randonnée
       | motif vide                            |
       | début de la randonnée atteint         |
       | aucune session authentifiée           |
+      | randonnée déjà annulée                |

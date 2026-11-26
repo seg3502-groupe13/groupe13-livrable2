@@ -22,7 +22,7 @@ Fonctionnalité: Annuler une inscription
       | en attente  | complète avec liste d'attente | complète |
 
   Plan du scénario: Refuser un retrait interdit
-    Étant donné une demande d'annulation avec "<problème>"
+    Étant donné une demande de retrait de l'inscription avec "<problème>"
     Quand cancelSignUp est invoquée
     Alors aucune inscription n'est modifiée
     Exemples:

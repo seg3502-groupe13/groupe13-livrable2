@@ -13,7 +13,7 @@ Fonctionnalité: Approuver un organisateur
     Alors la certification est refusée et le profil reste inchangé
     Exemples:
       | problème                        |
-      | numéro ou niveau manquant       |
+      | numéro manquant                 |
       | délivrance après l'expiration   |
 
   Scénario: Réserver l'approbation aux administrateurs

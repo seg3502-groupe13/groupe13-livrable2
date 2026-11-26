@@ -1,1 +1,1 @@
-rootProject.name = "groupe13-livrable1"
+rootProject.name = "groupe13-livrable2"
