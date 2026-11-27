@@ -48,233 +48,166 @@ Cette répartition vise une charge égale et reste à confirmer par les membres.
 
 ## 5. Modèle du domaine
 
-Les losanges ouverts indiquent les agrégations internes et les multiplicités figurent aux extrémités. Les dépendances étiquetées par un attribut d’identifiant indiquent des références entre agrégats. Les énumérations sont des types de valeurs. Les façades et ports qui coordonnent les agrégats figurent dans les réalisations.
+Le stéréotype `entité-racine` désigne la racine d’un agrégat. Les losanges ouverts représentent ses agrégations internes. Les flèches pointillées nomment les références par identifiant et les nombres indiquent les multiplicités. Les énumérations et les événements sont des valeurs.
 
 ### Randonnées (`hikes`)
 
-L’agrégat `Hike` possède le plan, les données nécessaires du sentier à la création et l’historique des statuts. Chaque randonnée référence un profil par `organizerId` et un sentier CCN par `trailId`. Un profil ou un sentier peut être référencé par zéro à plusieurs randonnées. Chaque changement possède un `actorId` qui désigne un compte ou le système.
-
 ```mermaid
 classDiagram
-    direction LR
     class Hike {
         <<entité-racine>>
-        +String id
-        +String organizerId
-        +Instant createdAt
-        +statusAt(now) HikeStatus
-        +isRegistrationOpen(now) Boolean
+        id
     }
     class HikePlan {
         <<objet-valeur>>
-        +String title
-        +String description
-        +Instant startAt
-        +Long expectedDurationMinutes
-        +Instant registrationDeadline
-        +Int capacity
+        startAt
+        registrationDeadline
+        capacity
     }
     class TrailSnapshot {
         <<objet-valeur>>
-        +String trailId
-        +String name
-        +HikeDifficulty difficulty
-        +String meetingPoint
     }
     class HikeStatusChange {
         <<objet-valeur>>
-        +HikeStatus status
-        +Instant occurredAt
-        +String actorId
-        +String? reason
+        occurredAt
+        reason?
     }
     class HikeStatus {
         <<objet-valeur>>
-        OPEN
-        FULL
-        CLOSED
-        CANCELLED
-        COMPLETED
     }
     class HikeDifficulty {
         <<objet-valeur>>
-        EASY
-        MODERATE
-        HARD
-        VERY_HARD
     }
     class HikeCreated {
         <<événement-valeur>>
-        +String hikeId
-        +String organizerId
-        +Instant occurredAt
     }
     class HikeStatusChanged {
         <<événement-valeur>>
-        +String hikeId
-        +HikeStatus previous
-        +HikeStatusChange change
     }
     class Hiker {
         <<entité-racine>>
-        +String id
     }
     class Trail {
         <<entité-racine>>
-        +String id
     }
     class Account {
         <<entité-racine>>
-        +String id
     }
+
     Hike "1" o-- "1" HikePlan
     Hike "1" o-- "1" TrailSnapshot
-    Hike "1" o-- "1..*" HikeStatusChange
-    TrailSnapshot "0..*" --> "1" HikeDifficulty
-    HikeStatusChange "0..*" --> "1" HikeStatus
-    HikeStatusChanged "0..1" --> "1" HikeStatusChange
+    Hike "1" o-- "1..*" HikeStatusChange : history
+    TrailSnapshot "0..*" --> "1" HikeDifficulty : difficulty
+    HikeStatusChange "0..*" --> "1" HikeStatus : status
+    HikeCreated "0..1" ..> "1" Hike : hikeId
+    HikeStatusChanged "0..1" --> "1" HikeStatusChange : change
     Hike "0..*" ..> "1" Hiker : organizerId
     TrailSnapshot "0..*" ..> "1" Trail : trailId
     HikeStatusChange "0..*" ..> "0..1" Account : actorId
 ```
 
-### Sentiers (`trails`)
+`actorId` peut aussi désigner le système.
 
-`Trail` identifie un enregistrement du catalogue CCN exploité en lecture seule. Une saison contient ses deux dates annuelles inclusives et peut chevaucher le changement d’année. Un ensemble de saisons vide ne permet aucune date.
+### Sentiers (`trails`)
 
 ```mermaid
 classDiagram
-    direction LR
     class Trail {
         <<entité-racine>>
-        +String id
-        +String name
-        +HikeDifficulty difficulty
-        +String meetingPoint
-        +Boolean inNationalCapitalRegion
-        +Boolean hikingPermitted
+        id
+        inNationalCapitalRegion
+        hikingPermitted
     }
     class TrailSeason {
         <<objet-valeur>>
-        +MonthDay from
-        +MonthDay through
-        +includes(date) Boolean
+        from
+        through
     }
     class TrailSnapshot {
         <<objet-valeur>>
-        +String trailId
-        +String name
-        +HikeDifficulty difficulty
-        +String meetingPoint
     }
-    Trail "1" o-- "0..*" TrailSeason
+
+    Trail "1" o-- "0..*" TrailSeason : seasons
     TrailSnapshot "0..*" ..> "1" Trail : trailId
 ```
 
 ### Randonneurs (`hikers`)
 
-`Hiker` est la racine de l’agrégat Profil. L’ID du compte d’identité est repris comme ID de profil. Les autres sous-domaines référencent le profil par cet identifiant. Le niveau d’habileté provient du profil personnel. La certification enregistre le niveau maximal autorisé. Les valeurs d’adresse et de contact d’urgence font partie du profil personnel.
-
 ```mermaid
 classDiagram
     class Hiker {
         <<entité-racine>>
-        +String id
-        +String email
-        +LocalDate dateOfBirth
-        +String name
-        +SkillLevel skillLevel
-        +MembershipStatus membershipStatus
+        id
+        email
+        dateOfBirth
+        MembershipStatus membershipStatus
     }
     class PersonalProfile {
         <<objet-valeur>>
-        +String firstName
-        +String lastName
-        +String phone
-        +SkillLevel skillLevel
+        SkillLevel skillLevel
     }
     class Address {
         <<objet-valeur>>
-        +String street
-        +String city
-        +String province
-        +String postalCode
-        +String country
     }
     class EmergencyContact {
         <<objet-valeur>>
-        +String name
-        +String phone
     }
     class SkillLevel {
         <<objet-valeur>>
-        BEGINNER
-        INTERMEDIATE
-        ADVANCED
-        EXPERT
     }
     class MembershipStatus {
         <<objet-valeur>>
-        ACTIVE
-        EXPIRED
-        SUSPENDED
     }
     class LiabilityWaiver {
         <<objet-valeur>>
-        +Instant acceptedAt
-        +String? legalGuardianName
+        acceptedAt
+        legalGuardianName?
     }
     class OrganizerCertification {
         <<objet-valeur>>
-        +String certificateNumber
-        +LocalDate issuedOn
-        +LocalDate expiresOn
-        +HikeDifficulty maximumDifficulty
-        +covers(date, difficulty) Boolean
+        issuedOn
+        expiresOn
+        maximumDifficulty
     }
     class Account {
         <<entité-racine>>
-        +String id
     }
-    Hiker "1" o-- "1" PersonalProfile : profile
-    PersonalProfile "1" o-- "1" Address : address
-    PersonalProfile "1" o-- "1" EmergencyContact : emergencyContact
-    Hiker "1" o-- "1" LiabilityWaiver : waiver
-    Hiker "1" o-- "0..1" OrganizerCertification : organizerCertification
+
+    Hiker "1" o-- "1" PersonalProfile
+    PersonalProfile "1" o-- "1" Address
+    PersonalProfile "1" o-- "1" EmergencyContact
+    Hiker "1" o-- "1" LiabilityWaiver
+    Hiker "1" o-- "0..1" OrganizerCertification
     Hiker "0..1" ..> "1" Account : id
 ```
 
-`HikersFacade` expose les opérations sur l’agrégat et fait appel à `HikerFactory`, `HikerRepository` et au service de validation `InvitationCodes`. Les événements `HikerRegistered`, `HikerProfileUpdated`, `HikerMembershipUpdated` et `OrganizerApproved` référencent le profil par son ID.
+Les événements `HikerRegistered`, `HikerProfileUpdated`, `HikerMembershipUpdated` et `OrganizerApproved` portent l’identifiant du randonneur.
 
 ### Identité (`identity`)
-
-`Account` est la racine de l’agrégat Compte. La session fournit une valeur d’autorisation avec une référence par `accountId`. Le profil du sous-domaine Randonneurs référence le compte en utilisant le même ID.
 
 ```mermaid
 classDiagram
     class Account {
         <<entité-racine>>
-        +String id
+        id
     }
     class EmailAddress {
         <<objet-valeur>>
-        +String value
     }
     class PasswordCredential {
         <<objet-valeur>>
-        +String encoded
     }
     class SessionAccount {
         <<objet-valeur>>
-        +String accountId
-        +Boolean isAdministrator
+        isAdministrator
     }
-    Account "1" o-- "1" EmailAddress : email
-    Account "1" o-- "1" PasswordCredential : credential
+
+    Account "1" o-- "1" EmailAddress
+    Account "1" o-- "1" PasswordCredential
     SessionAccount "0..*" ..> "1" Account : accountId
 ```
 
-`IdentityFacade` prépare et sauvegarde les comptes par `AccountFactory` et `AccountRepository`. L’événement `AccountRegistered` porte l’ID du compte et l’instant de création.
+L’événement `AccountRegistered` porte l’identifiant du compte.
 
 ### Inscriptions (`registrations`)
 
@@ -282,51 +215,31 @@ classDiagram
 classDiagram
     class Registration {
         <<entité-racine>>
-        +String id
-        +String hikeId
-        +String hikerId
-        +RegistrationStatus status
-        +Instant registeredAt
-        +cancel() Registration
-        +promote() Registration
+        id
+        registeredAt
     }
     class RegistrationStatus {
         <<objet-valeur>>
-        CONFIRMED
-        WAITLISTED
-        CANCELLED
-    }
-    class Hike {
-        <<entité-racine>>
-        +String id
-    }
-    class Hiker {
-        <<entité-racine>>
-        +String id
     }
     class RegistrationCreated {
         <<événement-valeur>>
-        +String registrationId
-        +String hikeId
-        +String hikerId
-        +RegistrationStatus status
-        +Instant occurredAt
     }
     class RegistrationStatusChanged {
         <<événement-valeur>>
-        +String registrationId
-        +String hikeId
-        +String hikerId
-        +RegistrationStatus previousStatus
-        +RegistrationStatus status
-        +String actorId
-        +Instant occurredAt
     }
+    class Hike {
+        <<entité-racine>>
+    }
+    class Hiker {
+        <<entité-racine>>
+    }
+
+    Registration "0..*" --> "1" RegistrationStatus : status
     Registration "0..*" ..> "1" Hike : hikeId
     Registration "0..*" ..> "1" Hiker : hikerId
+    RegistrationCreated "0..1" ..> "1" Registration : registrationId
+    RegistrationStatusChanged "0..*" ..> "1" Registration : registrationId
 ```
-
-`Registration` est la racine de l'agrégat Inscriptions. Le dépôt énumère les inscriptions d'une randonnée en ordre de création. Cet ordre départage les inscriptions horodatées au même instant.
 
 ### Notifications (`notifications`)
 
@@ -334,50 +247,31 @@ classDiagram
 classDiagram
     class Notification {
         <<entité-racine>>
-        +String id
-        +DeliveryStatus status
+        id
     }
     class NotificationKey {
         <<objet-valeur>>
-        +NotificationKind kind
-        +String hikeId
-        +String hikerId
-        +String? registrationId
     }
     class MessageContent {
         <<objet-valeur>>
-        +String recipientEmail
-        +String subject
-        +String body
+        recipientEmail
+        subject
+        body
     }
     class DeliveryStatus {
         <<objet-valeur>>
-        PENDING
-        SENT
     }
     class NotificationKind {
         <<objet-valeur>>
-        CONFIRMATION
-        WAITLIST
-        PROMOTION
-        HIKE_CANCELLATION
-        REMINDER
     }
     class Precipitation {
         <<objet-valeur>>
-        NONE
-        RAIN
-        SNOW
     }
     class NotificationQueued {
         <<événement-valeur>>
-        +String notificationId
-        +Instant occurredAt
     }
     class NotificationSent {
         <<événement-valeur>>
-        +String notificationId
-        +Instant occurredAt
     }
     class Hike {
         <<entité-racine>>
@@ -388,10 +282,11 @@ classDiagram
     class Registration {
         <<entité-racine>>
     }
+
     Notification "1" o-- "1" NotificationKey
     Notification "1" o-- "1" MessageContent
-    Notification "0..*" --> "1" DeliveryStatus
-    NotificationKey "0..*" --> "1" NotificationKind
+    Notification "0..*" --> "1" DeliveryStatus : status
+    NotificationKey "0..*" --> "1" NotificationKind : kind
     NotificationKey "0..*" ..> "1" Hike : hikeId
     NotificationKey "0..*" ..> "1" Hiker : hikerId
     NotificationKey "0..*" ..> "0..1" Registration : registrationId
@@ -399,7 +294,7 @@ classDiagram
     NotificationSent "0..1" ..> "1" Notification : notificationId
 ```
 
-`Precipitation` est une valeur transmise lors de la composition du rappel. L’agrégat conserve le contenu ainsi composé et le statut de sa livraison.
+`Precipitation` intervient dans la composition du courriel de rappel.
 
 ### Rapports (`reporting`)
 
@@ -407,28 +302,28 @@ classDiagram
 classDiagram
     class ReportPeriod {
         <<objet-valeur>>
-        +LocalDate start
-        +LocalDate end
+        start
+        end
     }
     class TrailHikeUsage {
         <<objet-valeur>>
-        +LocalDate startDate
-        +Boolean cancelled
-        +Int confirmedParticipants
+        startDate
+        cancelled
+        confirmedParticipants
     }
     class TrailUsageReport {
         <<objet-valeur>>
-        +Int hikes
-        +Int participants
-        +Int cancelledHikes
+        hikes
+        participants
+        cancelledHikes
     }
 ```
 
-Ces trois valeurs sont calculées en lecture seule. `TrailUsageSource.forTrail(trailId)` fournit les observations servant au calcul.
+`TrailUsageSource.forTrail(trailId)` fournit les observations utilisées pour calculer ces valeurs.
 
 ## 6. Réalisations de cas d’utilisation
 
-Le niveau 1 suit les appels entre la commande et les façades. Le niveau 2 détaille les objets, les fabriques, les dépôts et les événements. L’identité de l’acteur provient de la session pour les commandes utilisateur. Une demande invalide est rejetée avant les changements métier.
+Le niveau 1 montre les appels de la commande aux façades. Le niveau 2 montre les objets, les dépôts, les fabriques et les événements. Les commandes utilisateur obtiennent l’identité de l’acteur auprès de la session.
 
 ### UC01 · Parcourir les randonnées (`browseHikes`)
 
@@ -436,63 +331,42 @@ Le niveau 1 suit les appels entre la commande et les façades. Le niveau 2 déta
 
 ```mermaid
 sequenceDiagram
-    actor Reader as Visiteur ou randonneur
-    participant UC as BrowseHikes
-    participant H as HikersFacade
-    participant R as HikesFacade
-    participant I as RegistrationsFacade
-    Reader->>UC: browseHikes(filtres)
-    opt Session d’un randonneur
-        UC->>H: find(accountId)
-        H-->>UC: niveau
+    actor V as Visiteur ou randonneur
+    V->>BrowseHikes: browseHikes(filtres)
+    opt Randonneur connecté
+        BrowseHikes->>HikersFacade: find(accountId)
     end
-    UC->>R: all()
-    R-->>UC: randonnées
-    UC->>UC: Filtrer et trier
-    loop Pour chaque randonnée retenue
-        UC->>H: find(organizerId)
-        UC->>I: confirmedCount(hikeId)
-        UC->>UC: Calculer les places et l’adéquation au niveau
+    BrowseHikes->>HikesFacade: all()
+    BrowseHikes->>BrowseHikes: Filtrer et trier les randonnées
+    loop Randonnée retenue
+        BrowseHikes->>HikersFacade: find(organizerId)
+        BrowseHikes->>RegistrationsFacade: confirmedCount(hikeId)
     end
-    UC-->>Reader: résultats publics ou liste vide
+    BrowseHikes-->>V: Résultats
 ```
 
 #### Niveau 2
 
 ```mermaid
 sequenceDiagram
-    participant UC as BrowseHikesImplementation
-    participant S as CurrentSession
-    participant HH as HikersFacade
-    participant HP as HikerRepository
-    participant HF as HikesFacade
-    participant D as HikeRepository
-    participant H as Hike
-    participant RF as RegistrationsFacade
-    participant RP as RegistrationRepository
-    UC->>S: account()
-    opt Compte lié à un profil
-        UC->>HH: find(accountId)
-        HH->>HP: find(accountId)
-        HH-->>UC: skillLevel
+    participant U as BrowseHikesImplementation
+    U->>CurrentSession: account()
+    opt Randonneur connecté
+        U->>HikersFacade: find(accountId)
+        HikersFacade->>HikerRepository: find(accountId)
     end
-    UC->>HF: all()
-    HF->>D: all()
-    D-->>HF: randonnées
-    HF-->>UC: instantané des randonnées
-    loop Pour chaque randonnée
-        UC->>H: isRegistrationOpen(now)
-        H-->>UC: admissibilité à la consultation
+    U->>HikesFacade: all()
+    HikesFacade->>HikeRepository: all()
+    loop Randonnée
+        U->>Hike: isRegistrationOpen(now)
     end
-    UC->>UC: Appliquer les filtres et trier par début puis id
-    loop Pour chaque résultat
-        UC->>HH: find(organizerId)
-        HH->>HP: find(organizerId)
-        HH-->>UC: nom de l’organisateur
-        UC->>RF: confirmedCount(hikeId)
-        RF->>RP: findByHike(hikeId)
-        RF-->>UC: nombre d’inscriptions confirmées
-        UC->>UC: Construire PublicHikeResponse
+    U->>U: Filtrer et trier par début puis ID
+    loop Randonnée retenue
+        U->>HikersFacade: find(organizerId)
+        HikersFacade->>HikerRepository: find(organizerId)
+        U->>RegistrationsFacade: confirmedCount(hikeId)
+        RegistrationsFacade->>RegistrationRepository: findByHike(hikeId)
+        U->>U: Construire PublicHikeResponse
     end
 ```
 
@@ -503,86 +377,49 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor V as Visiteur
-    participant C as RegisterHikerImplementation
-    participant H as HikersFacade
-    participant I as IdentityFacade
-    V->>C: registerHiker(query)
-    C->>H: checkInvitation(code) et prepareWaiver(...)
-    alt Demande valide et courriel unique
-        C->>I: prepareAccount(email, hachage)
-        I-->>C: compte préparé
-        C->>H: prepareHiker(accountId, email, naissance, profil, décharge)
-        H-->>C: profil préparé
-        C->>I: save(compte)
-        C->>H: save(profil)
-        C->>I: announceRegistration(compte, instant)
-        C->>H: announceRegistration(profil, instant)
-        C-->>V: hikerId
-    else Demande invalide ou courriel déjà utilisé
-        C-->>V: DomainRejection
+    V->>RegisterHiker: registerHiker(query)
+    RegisterHiker->>HikersFacade: Vérifier l’invitation et préparer la décharge
+    RegisterHiker->>IdentityFacade: prepareAccount(email, hachage)
+    break Demande invalide ou courriel utilisé
+        RegisterHiker-->>V: DomainRejection
     end
+    RegisterHiker->>HikersFacade: prepareHiker(...)
+    RegisterHiker->>IdentityFacade: save(compte)
+    RegisterHiker->>HikersFacade: save(profil)
+    RegisterHiker-->>V: hikerId
 ```
 
 #### Niveau 2
 
 ```mermaid
 sequenceDiagram
-    actor V as Visiteur
-    participant C as RegisterHikerImplementation
-    participant H as HikersFacade
-    participant IC as InvitationCodes
-    participant I as IdentityFacade
-    participant P as PasswordHasher
-    participant AR as AccountRepository
-    participant AF as AccountFactory
-    participant HF as HikerFactory
-    participant HR as HikerRepository
-    participant E as DomainEventEmitter
-    V->>C: registerHiker(query)
-    C->>H: checkInvitation(code)
-    H->>IC: isValid(code)
-    IC-->>H: validité
-    break Invitation invalide
-        H-->>C: DomainRejection
-        C-->>V: Demande refusée
+    participant U as RegisterHikerImplementation
+    U->>HikersFacade: checkInvitation(code)
+    HikersFacade->>InvitationCodes: isValid(code)
+    U->>U: Valider le mot de passe et le profil
+    U->>HikersFacade: prepareWaiver(...)
+    break Invitation, profil, décharge ou mot de passe invalide
+        U-->>U: DomainRejection
     end
-    C->>C: Valider le mot de passe et construire PersonalProfile
-    break Mot de passe ou profil invalide
-        C-->>V: DomainRejection
+    U->>IdentityFacade: prepareAccount(email, fonction de hachage)
+    IdentityFacade->>AccountRepository: findByEmail(courriel normalisé)
+    break Courriel invalide ou utilisé
+        IdentityFacade-->>U: DomainRejection
     end
-    C->>H: prepareWaiver(naissance, date locale, acceptation, tuteur, instant)
-    H-->>C: LiabilityWaiver ou DomainRejection
-    break Décharge ou date de naissance invalide
-        C-->>V: DomainRejection
-    end
-    C->>I: prepareAccount(email, fonction de hachage)
-    I->>I: Construire EmailAddress normalisé
-    I->>AR: findByEmail(email)
-    AR-->>I: compte existant ou absence
-    alt Courriel invalide ou déjà utilisé
-        C-->>V: DomainRejection
-    else Demande valide
-        I->>C: Évaluer la fonction de hachage
-        C->>P: hash(password)
-        P-->>C: PasswordCredential
-        C-->>I: Résultat de la fonction
-        I->>AF: create(email, credential)
-        AF-->>I: Account
-        I-->>C: Account
-        C->>H: prepareHiker(accountId, email, naissance, profil, décharge)
-        H->>HF: create(accountId, email, naissance, profil, décharge)
-        HF-->>H: Hiker avec adhésion ACTIVE
-        H-->>C: Hiker
-        C->>I: save(account)
-        I->>AR: save(account)
-        C->>H: save(hiker)
-        H->>HR: save(hiker)
-        C->>I: announceRegistration(account, instant)
-        I->>E: emit(AccountRegistered)
-        C->>H: announceRegistration(hiker, instant)
-        H->>E: emit(HikerRegistered)
-        C-->>V: hikerId
-    end
+    IdentityFacade->>U: Évaluer la fonction de hachage
+    U->>PasswordHasher: hash(password)
+    U-->>IdentityFacade: PasswordCredential
+    IdentityFacade->>AccountFactory: create(email, credential)
+    U->>HikersFacade: prepareHiker(...)
+    HikersFacade->>HikerFactory: create(profil actif)
+    U->>IdentityFacade: save(compte)
+    IdentityFacade->>AccountRepository: save(compte)
+    U->>HikersFacade: save(profil)
+    HikersFacade->>HikerRepository: save(profil)
+    U->>IdentityFacade: announceRegistration(compte, now)
+    IdentityFacade->>DomainEventEmitter: emit(AccountRegistered)
+    U->>HikersFacade: announceRegistration(profil, now)
+    HikersFacade->>DomainEventEmitter: emit(HikerRegistered)
 ```
 
 ### UC05 · S’inscrire à une randonnée
@@ -592,26 +429,16 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor R as Randonneur
-    participant U as SignUpForHikeImplementation
-    participant S as CurrentSession
-    participant P as HikersFacade
-    participant H as HikesFacade
-    participant I as RegistrationsFacade
-    participant N as NotificationsFacade
-
-    R->>U: signUpForHike(hikeId)
-    U->>S: account()
-    U->>P: find(accountId)
-    U->>H: withHike(hikeId)
-    U->>I: signUp(hike, hiker, now)
-    alt Conditions remplies
-        I-->>U: Inscription, position éventuelle, places restantes
-        U->>H: recordCapacity(hike, places restantes, hikerId, now)
-        U->>N: signUp(hike, hiker, registrationId, position, now)
-        U-->>R: ID, statut et position éventuelle
-    else Demande invalide
-        U-->>R: Erreur de domaine
+    R->>SignUpForHike: signUpForHike(hikeId)
+    SignUpForHike->>HikersFacade: find(accountId)
+    SignUpForHike->>HikesFacade: withHike(hikeId)
+    SignUpForHike->>RegistrationsFacade: signUp(hike, hiker, now)
+    break Demande invalide
+        SignUpForHike-->>R: DomainRejection
     end
+    SignUpForHike->>HikesFacade: recordCapacity(...)
+    SignUpForHike->>NotificationsFacade: signUp(...)
+    SignUpForHike-->>R: ID, statut et position éventuelle
 ```
 
 #### Niveau 2
@@ -619,71 +446,39 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant U as SignUpForHikeImplementation
-    participant S as CurrentSession
-    participant P as HikersFacade
-    participant PD as HikerRepository
-    participant H as HikesFacade
-    participant HD as HikeRepository
-    participant X as Hike
-    participant I as RegistrationsFacade
-    participant ID as RegistrationRepository
-    participant F as RegistrationFactory
-    participant E as DomainEventEmitter
-    participant N as NotificationsFacade
-    participant ND as NotificationRepository
-    participant NF as NotificationFactory
-    participant L as NotificationDelivery
-
-    U->>S: account()
+    U->>CurrentSession: account()
     break Session absente
         U-->>U: DomainRejection
     end
-    U->>P: find(accountId)
-    P->>PD: find(accountId)
-    break Randonneur inconnu
-        U-->>U: DomainRejection
+    U->>HikersFacade: find(accountId)
+    HikersFacade->>HikerRepository: find(accountId)
+    U->>HikesFacade: withHike(hikeId)
+    HikesFacade->>HikeRepository: find(hikeId)
+    U->>RegistrationsFacade: signUp(hike, hiker, now)
+    RegistrationsFacade->>Hike: isRegistrationOpen(now)
+    RegistrationsFacade->>RegistrationRepository: findByHike(hikeId)
+    break Échéance, organisateur, adhésion, difficulté ou doublon
+        RegistrationsFacade-->>U: DomainRejection
     end
-    U->>H: withHike(hikeId)
-    H->>HD: find(hikeId)
-    break Randonnée inconnue
-        H-->>U: DomainRejection
+    RegistrationsFacade->>RegistrationsFacade: Confirmer si place libre, sinon calculer la position
+    RegistrationsFacade->>RegistrationFactory: create(hikeId, hikerId, statut, now)
+    RegistrationsFacade->>RegistrationRepository: save(inscription)
+    RegistrationsFacade->>DomainEventEmitter: emit(RegistrationCreated)
+    U->>HikesFacade: recordCapacity(...)
+    HikesFacade->>Hike: recordCapacity(...)
+    opt Changement de statut
+        HikesFacade->>HikeRepository: save(randonnée)
+        HikesFacade->>DomainEventEmitter: emit(HikeStatusChanged)
     end
-    Note over U,H: Le traitement utilise le verrou de HikesFacade.
-    U->>I: signUp(hike, hiker, now)
-    I->>X: isRegistrationOpen(now)
-    I->>I: Vérifier que le randonneur ne mène pas la randonnée, puis vérifier adhésion et difficulté
-    break Inscription fermée, rôle, adhésion ou difficulté incompatible
-        I-->>U: DomainRejection
-    end
-    I->>ID: findByHike(hikeId)
-    I->>I: Vérifier l'unicité et calculer les places
-    break Inscription active déjà existante
-        I-->>U: DomainRejection
-    end
-    alt Place disponible
-        I->>F: create(hikeId, hikerId, CONFIRMED, now)
-    else Randonnée complète
-        I->>I: Calculer la position
-        I->>F: create(hikeId, hikerId, WAITLISTED, now)
-    end
-    I->>ID: save(registration)
-    I->>E: emit(RegistrationCreated)
-    I-->>U: RegistrationPlacement
-    U->>H: recordCapacity(hike, places restantes, hikerId, now)
-    H->>X: recordCapacity(places restantes, hikerId, now)
-    opt Le statut change
-        H->>HD: save(hike modifiée)
-        H->>E: emit(HikeStatusChanged)
-    end
-    U->>N: signUp(hike, hiker, registrationId, position, now)
-    N->>ND: find(clé de notification)
-    N->>NF: create(clé, contenu)
-    N->>ND: save(notification en attente)
-    N->>E: emit(NotificationQueued)
-    N->>L: send(notification)
-    opt Livraison réussie
-        N->>ND: save(notification envoyée)
-        N->>E: emit(NotificationSent)
+    U->>NotificationsFacade: signUp(...)
+    NotificationsFacade->>NotificationRepository: find(clé)
+    NotificationsFacade->>NotificationFactory: create(clé, contenu)
+    NotificationsFacade->>NotificationRepository: save(notification en attente)
+    NotificationsFacade->>DomainEventEmitter: emit(NotificationQueued)
+    NotificationsFacade->>NotificationDelivery: send(notification)
+    opt Courriel accepté
+        NotificationsFacade->>NotificationRepository: save(notification envoyée)
+        NotificationsFacade->>DomainEventEmitter: emit(NotificationSent)
     end
 ```
 
@@ -694,28 +489,17 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor R as Randonneur
-    participant U as CancelSignUpImplementation
-    participant S as CurrentSession
-    participant I as RegistrationsFacade
-    participant H as HikesFacade
-    participant P as HikersFacade
-    participant N as NotificationsFacade
-
-    R->>U: cancelSignUp(registrationId)
-    U->>S: account()
-    U->>I: find(registrationId)
-    U->>H: withHike(hikeId)
-    U->>I: cancel(hike, registrationId, accountId, now)
-    alt Retrait autorisé
-        I-->>U: Promotion éventuelle et places restantes
-        U->>H: recordCapacity(hike, places restantes, accountId, now)
-        opt Une inscription est promue
-            U->>P: find(promoted.hikerId)
-            U->>N: promotion(hike, hiker, promoted.id, now)
-        end
-        U-->>R: Retrait enregistré
-    else Demande invalide
-        U-->>R: Erreur de domaine
+    R->>CancelSignUp: cancelSignUp(registrationId)
+    CancelSignUp->>RegistrationsFacade: find(registrationId)
+    CancelSignUp->>HikesFacade: withHike(hikeId)
+    CancelSignUp->>RegistrationsFacade: cancel(...)
+    break Retrait interdit
+        CancelSignUp-->>R: DomainRejection
+    end
+    CancelSignUp->>HikesFacade: recordCapacity(...)
+    opt Promotion
+        CancelSignUp->>HikersFacade: find(promoted.hikerId)
+        CancelSignUp->>NotificationsFacade: promotion(...)
     end
 ```
 
@@ -724,78 +508,50 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant U as CancelSignUpImplementation
-    participant S as CurrentSession
-    participant I as RegistrationsFacade
-    participant ID as RegistrationRepository
-    participant H as HikesFacade
-    participant HD as HikeRepository
-    participant X as Hike
-    participant R as Registration
-    participant E as DomainEventEmitter
-    participant P as HikersFacade
-    participant PD as HikerRepository
-    participant N as NotificationsFacade
-    participant ND as NotificationRepository
-    participant NF as NotificationFactory
-    participant L as NotificationDelivery
-
-    U->>S: account()
+    U->>CurrentSession: account()
     break Session absente
         U-->>U: DomainRejection
     end
-    U->>I: find(registrationId)
-    I->>ID: find(registrationId)
-    break Inscription inconnue
-        U-->>U: DomainRejection
+    U->>RegistrationsFacade: find(registrationId)
+    RegistrationsFacade->>RegistrationRepository: find(registrationId)
+    U->>HikesFacade: withHike(hikeId)
+    HikesFacade->>HikeRepository: find(hikeId)
+    U->>RegistrationsFacade: cancel(...)
+    RegistrationsFacade->>Hike: isRegistrationOpen(now)
+    RegistrationsFacade->>RegistrationRepository: find(registrationId)
+    break Échéance, inscription inactive ou autre propriétaire
+        RegistrationsFacade-->>U: DomainRejection
     end
-    U->>H: withHike(hikeId)
-    H->>HD: find(hikeId)
-    Note over U,H: Le traitement utilise le verrou de HikesFacade.
-    U->>I: cancel(hike, registrationId, accountId, now)
-    I->>X: isRegistrationOpen(now)
-    break Inscriptions fermées
-        I-->>U: DomainRejection
-    end
-    I->>ID: find(registrationId)
-    I->>I: Vérifier le propriétaire
-    break Inscription inconnue ou appartenant à un autre compte
-        I-->>U: DomainRejection
-    end
-    I->>R: cancel()
-    break Inscription déjà annulée
-        R-->>I: DomainRejection
-        I-->>U: DomainRejection
-    end
-    I->>ID: save(inscription annulée)
-    I->>E: emit(RegistrationStatusChanged)
-    opt Une place confirmée a été libérée
-        I->>ID: findByHike(hikeId)
-        opt Une inscription est en attente
-            I->>R: promote() sur la première inscription en attente
-            I->>ID: save(inscription promue)
-            I->>E: emit(RegistrationStatusChanged)
+    RegistrationsFacade->>Registration: cancel()
+    RegistrationsFacade->>RegistrationRepository: save(inscription annulée)
+    RegistrationsFacade->>DomainEventEmitter: emit(RegistrationStatusChanged)
+    opt Place confirmée libérée
+        RegistrationsFacade->>RegistrationRepository: findByHike(hikeId)
+        opt Liste d’attente
+            RegistrationsFacade->>Registration: promote() sur la première inscription
+            RegistrationsFacade->>RegistrationRepository: save(inscription promue)
+            RegistrationsFacade->>DomainEventEmitter: emit(RegistrationStatusChanged)
         end
     end
-    I->>ID: findByHike(hikeId) pour recalculer la capacité
-    I-->>U: RegistrationWithdrawal
-    U->>H: recordCapacity(hike, places restantes, accountId, now)
-    H->>X: recordCapacity(places restantes, accountId, now)
-    opt Le statut change
-        H->>HD: save(hike modifiée)
-        H->>E: emit(HikeStatusChanged)
+    RegistrationsFacade->>RegistrationRepository: findByHike(hikeId) pour recompter les places
+    U->>HikesFacade: recordCapacity(...)
+    HikesFacade->>Hike: recordCapacity(...)
+    opt Changement de statut
+        HikesFacade->>HikeRepository: save(randonnée)
+        HikesFacade->>DomainEventEmitter: emit(HikeStatusChanged)
     end
-    opt Une inscription a été promue
-        U->>P: find(promoted.hikerId)
-        P->>PD: find(promoted.hikerId)
-        U->>N: promotion(hike, hiker, promoted.id, now)
-        N->>ND: find(clé de notification)
-        N->>NF: create(clé, contenu)
-        N->>ND: save(notification en attente)
-        N->>E: emit(NotificationQueued)
-        N->>L: send(notification)
-        opt Livraison réussie
-            N->>ND: save(notification envoyée)
-            N->>E: emit(NotificationSent)
+    opt Promotion
+        U->>HikersFacade: find(promoted.hikerId)
+        HikersFacade->>HikerRepository: find(promoted.hikerId)
+        U->>NotificationsFacade: promotion(...)
+        NotificationsFacade->>NotificationRepository: find(clé)
+        NotificationsFacade->>NotificationFactory: create(clé, contenu)
+        NotificationsFacade->>NotificationRepository: save(notification en attente)
+        NotificationsFacade->>DomainEventEmitter: emit(NotificationQueued)
+        NotificationsFacade->>NotificationDelivery: send(notification)
+        opt Courriel accepté
+            NotificationsFacade->>NotificationRepository: save(notification envoyée)
+            NotificationsFacade->>DomainEventEmitter: emit(NotificationSent)
         end
     end
 ```
@@ -812,11 +568,9 @@ sequenceDiagram
     participant F as HikersFacade
     R->>C: updateHikerProfile(query)
     C->>S: account()
-    S-->>C: compte de session
     alt Propriétaire et profil valide
-        C->>F: updateProfile(hikerId, profil, instant)
-        C-->>R: succès
-    else Session absente, autre propriétaire ou profil invalide
+        C->>F: updateProfile(id, profil, instant)
+    else Requête rejetée
         C-->>R: DomainRejection
     end
 ```
@@ -825,33 +579,20 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor R as Randonneur
     participant C as UpdateHikerImplementation
-    participant S as CurrentSession
     participant F as HikersFacade
     participant D as HikerRepository
     participant H as Hiker
     participant E as DomainEventEmitter
-    R->>C: updateHikerProfile(query)
-    C->>S: account()
-    S-->>C: compte de session
-    C->>C: Vérifier la propriété et construire PersonalProfile
-    alt Requête autorisée et valeurs valides
-        C->>F: updateProfile(hikerId, profil, instant)
-        F->>D: find(hikerId)
-        D-->>F: Hiker ou absence
-        alt Profil trouvé
-            F->>H: withProfile(profil)
-            H-->>F: état résultant
-            opt Valeurs modifiées
-                F->>D: save(hiker)
-                F->>E: emit(HikerProfileUpdated)
-            end
-        else Profil inconnu
-            F-->>C: DomainRejection
-        end
-    else Requête refusée
-        C-->>R: DomainRejection
+    C->>F: updateProfile(id, profil, instant)
+    F->>D: find(id)
+    break Profil inconnu
+        F-->>C: DomainRejection
+    end
+    F->>H: withProfile(profil)
+    opt Profil modifié
+        F->>D: save(hiker)
+        F->>E: emit(HikerProfileUpdated)
     end
 ```
 
@@ -867,10 +608,9 @@ sequenceDiagram
     participant F as HikersFacade
     A->>C: updateMembershipStatus(query)
     C->>S: account()
-    S-->>C: compte et droit administratif
-    alt Administrateur autorisé
-        C->>F: updateMembership(hikerId, statut, adminId, instant)
-    else Session sans droit administratif
+    alt Droit administratif
+        C->>F: updateMembership(id, statut, adminId, instant)
+    else Droit absent
         C-->>A: DomainRejection
     end
 ```
@@ -879,32 +619,20 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Administrateur
     participant C as UpdateHikerImplementation
-    participant S as CurrentSession
     participant F as HikersFacade
     participant D as HikerRepository
     participant H as Hiker
     participant E as DomainEventEmitter
-    A->>C: updateMembershipStatus(query)
-    C->>S: account()
-    S-->>C: compte et droit administratif
-    alt Administrateur autorisé
-        C->>F: updateMembership(hikerId, statut, adminId, instant)
-        F->>D: find(hikerId)
-        D-->>F: Hiker ou absence
-        alt Profil trouvé
-            F->>H: withMembership(statut)
-            H-->>F: état résultant
-            opt Statut modifié
-                F->>D: save(hiker)
-                F->>E: emit(HikerMembershipUpdated)
-            end
-        else Profil inconnu
-            F-->>C: DomainRejection
-        end
-    else Session sans droit administratif
-        C-->>A: DomainRejection
+    C->>F: updateMembership(id, statut, adminId, instant)
+    F->>D: find(id)
+    break Profil inconnu
+        F-->>C: DomainRejection
+    end
+    F->>H: withMembership(statut)
+    opt Statut modifié
+        F->>D: save(hiker)
+        F->>E: emit(HikerMembershipUpdated)
     end
 ```
 
@@ -920,10 +648,9 @@ sequenceDiagram
     participant F as HikersFacade
     A->>C: approveOrganizer(query)
     C->>S: account()
-    S-->>C: compte et droit administratif
-    alt Administrateur autorisé et données valides
-        C->>F: approveOrganizer(hikerId, certificat, adminId, instant)
-    else Session sans droit administratif ou certificat invalide
+    alt Droit administratif et certificat valide
+        C->>F: approveOrganizer(id, certificat, adminId, instant)
+    else Requête rejetée
         C-->>A: DomainRejection
     end
 ```
@@ -932,33 +659,20 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor A as Administrateur
     participant C as UpdateHikerImplementation
-    participant S as CurrentSession
     participant F as HikersFacade
     participant D as HikerRepository
     participant H as Hiker
     participant E as DomainEventEmitter
-    A->>C: approveOrganizer(query)
-    C->>S: account()
-    S-->>C: compte et droit administratif
-    C->>C: Vérifier le rôle et construire OrganizerCertification
-    alt Administrateur autorisé et données valides
-        C->>F: approveOrganizer(hikerId, certificat, adminId, instant)
-        F->>D: find(hikerId)
-        D-->>F: Hiker ou absence
-        alt Profil trouvé
-            F->>H: withCertification(certificat)
-            H-->>F: état résultant
-            opt Certification modifiée
-                F->>D: save(hiker)
-                F->>E: emit(OrganizerApproved)
-            end
-        else Profil inconnu
-            F-->>C: DomainRejection
-        end
-    else Session sans droit administratif ou certificat invalide
-        C-->>A: DomainRejection
+    C->>F: approveOrganizer(id, certificat, adminId, instant)
+    F->>D: find(id)
+    break Profil inconnu
+        F-->>C: DomainRejection
+    end
+    F->>H: withCertification(certificat)
+    opt Certification modifiée
+        F->>D: save(hiker)
+        F->>E: emit(OrganizerApproved)
     end
 ```
 
@@ -968,41 +682,32 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor System as Planificateur
-    participant UC as CloseHike
-    participant HF as HikesFacade
-    System->>UC: closeHike(hikeId)
-    UC->>HF: close(hikeId, now)
-    alt Ouverte ou complète, limite atteinte, début futur
-        HF-->>UC: Randonnée fermée par le système
-    else Transition inapplicable
-        HF-->>UC: Aucune modification
-    end
+    actor P as Planificateur
+    participant C as CloseHikeImplementation
+    participant F as HikesFacade
+    P->>C: closeHike(id)
+    C->>F: close(id, instant)
+    Note over F: Ferme à l’échéance si ouverte ou complète et non commencée.
 ```
 
 #### Niveau 2
 
 ```mermaid
 sequenceDiagram
-    participant UC as CloseHikeImplementation
-    participant HF as HikesFacade
+    participant C as CloseHikeImplementation
+    participant F as HikesFacade
     participant D as HikeRepository
     participant H as Hike
     participant E as DomainEventEmitter
-    UC->>HF: close(hikeId, now)
-    HF->>D: find(hikeId)
-    alt Randonnée inconnue
-        HF-->>UC: DomainRejection
-    else Randonnée trouvée
-        D-->>HF: randonnée
-        HF->>H: close(now)
-        alt Transition applicable
-            H-->>HF: copie fermée avec historique et acteur système
-            HF->>D: save(copie)
-            HF->>E: emit(HikeStatusChanged)
-        else Transition inapplicable
-            H-->>HF: même randonnée
-        end
+    C->>F: close(id, instant)
+    F->>D: find(id)
+    break Randonnée inconnue
+        F-->>C: DomainRejection
+    end
+    F->>H: close(instant)
+    opt Fermeture applicable
+        F->>D: save(randonnée fermée avec historique système)
+        F->>E: emit(HikeStatusChanged)
     end
 ```
 
@@ -1013,26 +718,20 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor S as Système
-    participant UC as SendHikeReminderImplementation
+    participant U as Commande
     participant H as HikesFacade
     participant R as RegistrationsFacade
     participant P as HikersFacade
     participant M as WeatherService
     participant N as NotificationsFacade
-    S->>UC: sendHikeReminder(hikeId)
-    UC->>H: withHike(hikeId)
-    H-->>UC: randonnée verrouillée
-    alt Randonnée non annulée, rappel dû, départ à venir
-        UC->>R: confirmed(hikeId)
-        loop Inscription confirmée
-            UC->>P: find(hikerId)
-        end
-        opt Au moins un destinataire
-            UC->>M: forecast(point de départ, instant du départ)
-            M-->>UC: prévision ou absence
-            loop Randonneur confirmé
-                UC->>N: reminder(randonnée, randonneur, prévision, now)
-            end
+    S->>U: sendHikeReminder(hikeId)
+    U->>H: withHike(hikeId)
+    opt Rappel dû, départ à venir et randonnée non annulée
+        U->>R: confirmed(hikeId)
+        U->>P: find(hikerId) pour chaque confirmé
+        opt Destinataires présents
+            U->>M: forecast(lieu, départ)
+            U->>N: reminder pour chaque destinataire
         end
     end
 ```
@@ -1041,7 +740,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant UC as SendHikeReminderImplementation
+    participant U as Commande
     participant H as HikesFacade
     participant HD as HikeRepository
     participant R as RegistrationsFacade
@@ -1050,44 +749,36 @@ sequenceDiagram
     participant PD as HikerRepository
     participant M as WeatherService
     participant N as NotificationsFacade
-    participant ND as NotificationRepository
-    participant NF as NotificationFactory
+    participant D as NotificationRepository
+    participant F as NotificationFactory
     participant C as EmailService
     participant E as DomainEventEmitter
-    UC->>H: withHike(hikeId)
+    U->>H: withHike(hikeId)
     H->>HD: find(hikeId)
-    HD-->>H: Hike
-    H-->>UC: Hike
-    alt Randonnée non annulée, rappel dû, départ à venir
-        UC->>R: confirmed(hikeId)
-        R->>RD: findByHike(hikeId)
-        R-->>UC: inscriptions confirmées
-        loop Inscription confirmée
-            UC->>P: find(hikerId)
-            P->>PD: find(hikerId)
-            P-->>UC: Hiker
-        end
-        opt Au moins un destinataire
-            UC->>M: forecast(meetingPoint, startAt)
-            M-->>UC: NONE, RAIN, SNOW ou null
-            loop Par destinataire
-                UC->>N: reminder(hike, hiker, forecast, now)
-                N->>N: Composer le courriel et ajouter l’avertissement si nécessaire
-                N->>ND: find(clé du rappel)
-                opt Message absent
-                    N->>NF: create(clé, contenu)
-                    NF-->>N: Notification PENDING
-                    N->>ND: save(notification)
-                    N->>E: emit(NotificationQueued)
-                end
-                opt Message en attente
-                    N->>C: send(notification)
-                    alt Accepté
-                        N->>ND: save(notification SENT)
-                        N->>E: emit(NotificationSent)
-                    else Indisponible
-                        Note over N,ND: Le rappel reste PENDING pour une nouvelle invocation de la commande
-                    end
+    break Annulée, départ atteint ou rappel pas encore dû
+        Note over U: Fin de la commande
+    end
+    U->>R: confirmed(hikeId)
+    R->>RD: findByHike(hikeId)
+    loop Par inscription confirmée
+        U->>P: find(hikerId)
+        P->>PD: find(hikerId)
+    end
+    opt Destinataires présents
+        U->>M: forecast(lieu, départ)
+        loop Par destinataire
+            U->>N: reminder(hike, hiker, prévision, now)
+            N->>D: find(clé)
+            opt Rappel absent
+                N->>F: create(clé, contenu avec alerte si pluie ou neige)
+                N->>D: save(PENDING)
+                N->>E: emit(NotificationQueued)
+            end
+            opt Rappel en attente
+                N->>C: send(notification)
+                opt Envoi accepté
+                    N->>D: save(SENT)
+                    N->>E: emit(NotificationSent)
                 end
             end
         end
@@ -1100,83 +791,74 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    actor Organizer as Organisateur
-    participant UC as CreateHike
-    participant H as HikersFacade
-    participant CCN as NccTrailService
+    actor A as Organisateur
+    participant U as Commande
+    participant S as CurrentSession
+    participant P as HikersFacade
+    participant C as NccTrailService
     participant T as TrailsFacade
-    participant R as HikesFacade
-    Organizer->>UC: createHike(demande)
-    UC->>H: find(accountId)
-    alt Session avec certification approuvée
-        UC->>CCN: find(trailId)
-        opt Catalogue temporairement indisponible
-            UC->>T: cached(trailId)
+    participant H as HikesFacade
+    A->>U: createHike(demande)
+    U->>S: account()
+    U->>P: find(accountId) si session présente
+    opt Organisateur authentifié et certifié
+        U->>C: find(trailId)
+        opt Panne du service CCN
+            U->>T: cached(trailId)
         end
-        UC->>T: forHike(trailId, date, données)
-        opt Sentier admissible et certification suffisante
-            UC->>R: create(organizerId, plan, sentier, now)
-            R-->>UC: randonnée ouverte
-        end
+        U->>T: forHike(trailId, date, sentier)
+        U->>H: create si sentier et certification admissibles
     end
-    UC-->>Organizer: identifiant ou refus
+    U-->>A: Identifiant ou refus
 ```
 
 #### Niveau 2
 
 ```mermaid
 sequenceDiagram
-    participant UC as CreateHikeImplementation
+    participant U as Commande
     participant S as CurrentSession
-    participant HH as HikersFacade
-    participant HP as HikerRepository
-    participant NCC as NccTrailService
+    participant P as HikersFacade
+    participant PD as HikerRepository
+    participant C as NccTrailService
     participant T as TrailsFacade
-    participant TR as TrailRepository
-    participant C as OrganizerCertification
-    participant HF as HikesFacade
-    participant P as HikePlan
+    participant TD as TrailRepository
+    participant O as OrganizerCertification
+    participant H as HikesFacade
+    participant V as HikePlan
     participant F as HikeFactory
     participant D as HikeRepository
     participant E as DomainEventEmitter
-    UC->>S: account()
+    U->>S: account()
     break Session absente
-        UC-->>UC: DomainRejection
+        Note over U: DomainRejection
     end
-    UC->>HH: find(accountId)
-    HH->>HP: find(accountId)
-    HH-->>UC: certification approuvée si présente
+    U->>P: find(accountId)
+    P->>PD: find(accountId)
     break Certification absente
-        UC-->>UC: DomainRejection
+        Note over U: DomainRejection
     end
-    UC->>NCC: find(trailId)
-    alt Panne temporaire
-        UC->>T: cached(trailId)
-        T->>TR: find(trailId)
-        TR-->>T: données locales vérifiées si présentes
-        T-->>UC: trail ou null
-    else Catalogue disponible
-        NCC-->>UC: trail ou null
+    U->>C: find(trailId)
+    opt Panne du service CCN
+        U->>T: cached(trailId)
+        T->>TD: find(trailId)
     end
-    UC->>T: forHike(trailId, date, trail)
-    T-->>UC: TrailSnapshot ou DomainRejection
+    U->>T: forHike(trailId, date, sentier)
     break Sentier non admissible
-        UC-->>UC: DomainRejection
+        Note over U: DomainRejection
     end
-    UC->>C: covers(date, difficulté)
+    U->>O: covers(date, difficulté)
     break Certification insuffisante
-        UC-->>UC: DomainRejection
+        Note over U: DomainRejection
     end
-    UC->>HF: create(organizerId, plan, snapshot, now)
-    HF->>P: validateAt(now)
+    U->>H: create(organizerId, plan, instantané, now)
+    H->>V: validateAt(now)
     alt Plan valide
-        HF->>F: create(organizerId, plan, snapshot, now)
-        F-->>HF: randonnée ouverte avec historique initial
-        HF->>D: save(hike)
-        HF->>E: emit(HikeCreated)
-        HF-->>UC: randonnée créée
+        H->>F: create(organizerId, plan, instantané, now)
+        H->>D: save(randonnée ouverte)
+        H->>E: emit(HikeCreated)
     else Plan invalide
-        HF-->>UC: DomainRejection
+        H-->>U: DomainRejection
     end
 ```
 
@@ -1187,27 +869,23 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor A as Organisateur ou administrateur
-    participant UC as CancelHikeImplementation
+    participant U as Commande
     participant S as CurrentSession
     participant H as HikesFacade
     participant R as RegistrationsFacade
     participant P as HikersFacade
     participant N as NotificationsFacade
-    A->>UC: cancelHike(hikeId, motif)
-    UC->>S: account()
-    UC->>H: withHike(hikeId)
-    alt Acteur autorisé et demande admissible
-        UC->>R: active(hikeId)
-        loop Inscription active
-            UC->>P: find(hikerId)
-        end
-        UC->>H: cancel(hike, motif, acteur, now)
-        UC->>R: cancelAll(hikeId, acteur, now)
-        loop Inscription annulée par cette commande
-            UC->>N: cancellation(hike, randonneur, inscription, motif, now)
-        end
-    else Demande refusée
-        UC-->>A: Erreur de domaine
+    A->>U: cancelHike(hikeId, motif)
+    U->>S: account()
+    U->>H: withHike(hikeId) si session présente
+    alt Acteur autorisé et annulation valide
+        U->>R: active(hikeId)
+        U->>P: find(hikerId) pour chaque inscription active
+        U->>H: cancel(hike, motif, acteur, now)
+        U->>R: cancelAll(hikeId, acteur, now)
+        U->>N: cancellation pour chaque inscription annulée
+    else Demande invalide
+        U-->>A: DomainRejection
     end
 ```
 
@@ -1215,7 +893,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant UC as CancelHikeImplementation
+    participant U as Commande
     participant S as CurrentSession
     participant H as HikesFacade
     participant HD as HikeRepository
@@ -1226,63 +904,54 @@ sequenceDiagram
     participant P as HikersFacade
     participant PD as HikerRepository
     participant N as NotificationsFacade
-    participant ND as NotificationRepository
-    participant NF as NotificationFactory
+    participant D as NotificationRepository
+    participant F as NotificationFactory
     participant C as EmailService
     participant E as DomainEventEmitter
-    UC->>S: account()
+    U->>S: account()
     break Session absente
-        UC-->>UC: DomainRejection
+        Note over U: DomainRejection
     end
-    UC->>H: withHike(hikeId)
+    U->>H: withHike(hikeId)
     H->>HD: find(hikeId)
-    H-->>UC: Hike
-    UC->>UC: Vérifier acteur et normaliser le motif
-    break Acteur sans droit d'annulation
-        UC-->>UC: DomainRejection
+    break Acteur non autorisé ou randonnée inconnue
+        Note over U: DomainRejection
     end
-    UC->>R: active(hikeId)
+    U->>R: active(hikeId)
     R->>RD: findByHike(hikeId)
-    R-->>UC: inscriptions confirmées et en attente
-    loop Inscription active
-        UC->>P: find(hikerId)
+    loop Par inscription active
+        U->>P: find(hikerId) ou refus si absent
         P->>PD: find(hikerId)
-        P-->>UC: Hiker ou absence
-        break Randonneur inconnu
-            UC-->>UC: DomainRejection
-        end
     end
-    UC->>H: cancel(hike, motif, acteur, now)
+    U->>H: cancel(hike, motif, acteur, now)
     H->>O: cancel(motif, acteur, now)
-    alt Annulation valide
-        O-->>H: Hike CANCELLED et historique
-        H->>HD: save(hike)
-        H->>E: emit(HikeStatusChanged)
-        UC->>R: cancelAll(hikeId, acteur, now)
-        R->>RD: findByHike(hikeId)
-        loop Inscription active
-            R->>I: cancel()
-            R->>RD: save(inscription CANCELLED)
-            R->>E: emit(RegistrationStatusChanged)
+    break Motif vide, randonnée annulée ou départ atteint
+        H-->>U: DomainRejection
+    end
+    H->>HD: save(randonnée annulée et historique)
+    H->>E: emit(HikeStatusChanged)
+    U->>R: cancelAll(hikeId, acteur, now)
+    R->>RD: findByHike(hikeId)
+    loop Par inscription active
+        R->>I: cancel()
+        R->>RD: save(inscription annulée)
+        R->>E: emit(RegistrationStatusChanged)
+    end
+    loop Par inscription annulée
+        U->>N: cancellation avec motif
+        N->>D: find(clé)
+        opt Avis absent
+            N->>F: create(clé, contenu)
+            N->>D: save(PENDING)
+            N->>E: emit(NotificationQueued)
         end
-        loop Inscription annulée
-            UC->>N: cancellation(hike, hiker, registrationId, motif, now)
-            N->>ND: find(clé de notification)
-            opt Message absent
-                N->>NF: create(clé, contenu)
-                N->>ND: save(notification PENDING)
-                N->>E: emit(NotificationQueued)
-            end
-            opt Message en attente
-                N->>C: send(notification)
-                opt Courriel accepté
-                    N->>ND: save(notification SENT)
-                    N->>E: emit(NotificationSent)
-                end
+        opt Avis en attente
+            N->>C: send(notification)
+            opt Envoi accepté
+                N->>D: save(SENT)
+                N->>E: emit(NotificationSent)
             end
         end
-    else Randonnée annulée, début atteint ou motif vide
-        O-->>UC: Erreur de domaine
     end
 ```
 
