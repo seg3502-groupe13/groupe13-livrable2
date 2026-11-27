@@ -3,7 +3,6 @@
 Livrable 2 du projet CAR-HMS, groupe 13.
 
 - [Rapport du livrable 2](docs/rapport-livrable2.md)
-- [Rapport du livrable 1](docs/rapport-livrable1.md)
 
 ## Exécuter les contrats
 
